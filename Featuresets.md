@@ -4,14 +4,13 @@ Please note that the leading `-` characters are not part of the featureset name 
 
 ### Visibility of controls and other visual elements
 
-[**Interactive Map of Featuresets**](https://charting-library.tradingview.com/featuresets.html)
+[**Interactive Map of Featuresets**](https://charting-library.tradingview-widget.com/featuresets.html)
 
 | ID                                      | Default State | Library Version | Description                                                |
-|-----------------------------------------|---------------|-----------------|-------------|
+|-----------------------------------------|---------------|-----------------|------------------------------------------------------------|
 | **header_widget**                       | on            |                 |                                                            |
-| - header_widget_dom_node                | on            |                 | Disabling this feature hides the header widget DOM element |
 | - header_symbol_search                  | on            |                 |                                                            |
-| - symbol_search_hot_key                 | on            |       1.9       | Symbol search by pressing any key                               |
+| - symbol_search_hot_key                 | on            |       1.9       | Symbol search by pressing any key                          |
 | - header_resolutions                    | on            |                 |                                                            |
 | - - header_interval_dialog_button       | on            |                 |                                                            |
 | - - - show_interval_dialog_on_key_press | on            |                 |                                                            |
@@ -59,8 +58,8 @@ Please note that the leading `-` characters are not part of the featureset name 
 | show_dom_first_time                     | off           | 1.12            | Shows DOM panel when a user opens the Chart for the first time |
 | hide_left_toolbar_by_default            | off           | 1.12            | Hides left toolbar when a user opens the Chart for the first time |
 | chart_style_hilo                        | off           | 1.15            | Adds Hi-Lo option to chart style controls |
-| pricescale_currency                     | off            | 16              | Displays the currency in which the instrument is traded on the price axes |
-| pricescale_unit                         | off            | 19              | Displays the unit in which the instrument is traded on the price axes |
+| pricescale_currency                     | off           | 16              | Displays the currency in which the instrument is traded on the price axes |
+| pricescale_unit                         | off           | 19              | Displays the unit in which the instrument is traded on the price axes |
 | scales_date_format                      | on            | 17              | Displays Date Format selector in Chart Settings |
 | popup_hints                             | on            | 17              | Displays popup hints about possible mouse/shortcuts/UI actions |
 | save_shortcut                           | on            |       18        | Enables the save shortcut |
@@ -71,7 +70,16 @@ Please note that the leading `-` characters are not part of the featureset name 
 | hide_reciprocal_spread_operator         | off           |       20        | Hide reciprocal spread operator (1/x) in the Symbol Search dialog |
 | compare_symbol_search_spread_operators  | off           |       20        | Shows the spread operators in the Compare Search dialog - needs to be used in conjuction to show_spread_operators|
 | studies_symbol_search_spread_operators  | off           |       20        | Shows the spread operators for Studies - needs to be used in conjuction to show_spread_operators|
-| hide_resolution_in_legend            | off            |       20        | Hide the interval (D, 2D, W, M, etc.) in the chart legend and the data window|
+| hide_resolution_in_legend               | off           |       20        | Hide the interval (D, 2D, W, M, etc.) in the chart legend and the data window|
+| hide_unresolved_symbols_in_legend       | off           |       21        | Hide unresolved symbols in the chart legend and the data window|
+| show_zoom_and_move_buttons_on_touch     | off           |       21        | On touch device show the zoom and move buttons at the bottom of the chart|
+| hide_main_series_symbol_from_indicator_legend | on           |       22        | Hide the optional symbol input value from the indicator's legend if 'Main chart symbol' option is selected |
+| hide_price_scale_global_last_bar_value  | off           |       23        | Hide the global last price label on price scale if last bar is outside of visible range |
+| show_average_close_price_line_and_label | off           |       23        | Hide the visibility settings of the label and the average close price line |
+| hide_image_invalid_symbol               | off           |       23        | Hide image shown to illustrate symbol is invalid |
+| hide_object_tree_and_price_scale_exchange_label | off | 23 | Show/Hide the exchange label from the displayed label |
+| use_na_string_for_not_available_values  | off           |       24        | Show a literal "n/a" for not available values instead of "∅". |
+| pre_post_market_sessions                | off           |       24        | Enable pre and post market session support. |
 
 ### Elements placement
 
@@ -92,7 +100,6 @@ Please note that the leading `-` characters are not part of the featureset name 
 | right_bar_stays_on_scroll | on |                 | Determines the behavior of Zoom feature: bar under the mouse cursor stays in the same place if this feature is disabled
 | constraint_dialogs_movement | on |                 | Keeps the dialogs within the chart
 | charting_library_debug_mode | off |                 | Enables logs
-| study_dialog_search_control   | on    | 1.6             | Displays the search control in the indicators dialog
 | side_toolbar_in_fullscreen_mode | off |                 | This enables Drawings Toolbar in the fullscreen mode
 | header_in_fullscreen_mode | off |    16         | Enables header widget DOM element in the fullscreen mode
 | disable_resolution_rebuild    | off   |                 | Shows bar time exactly as provided by the data feed with no adjustments.
@@ -117,6 +124,9 @@ Please note that the leading `-` characters are not part of the featureset name 
 | study_overlay_compare_legend_option | off | 20 | Applies symbol display mode (ticker/description) to overlay/compare studies in the status line
 | study_symbol_ticker_description | off | 20 | Applies symbol display mode (ticker/description) to indicator inputs in the status line
 | auto_enable_symbol_labels  | on | 20 | Displays Symbol Name Label when comparing Symbols
+| insert_indicator_dialog_shortcut  | on | 21 | Enables insert indicator dialog shortcut (/)
+| two_character_bar_marks_labels | off | 22 | Display at most two characters in bar marks. The default behaviour is to only display one character.
+| confirm_overwrite_if_chart_layout_with_name_exists | off | 23 | By default many chart layouts can be saved with the same name. If this feature is enabled then the library will prompt to confirm overwriting chart layouts with the same name when saving, renaming, or cloning ("Save as").
 
 ### Important features
 
@@ -135,7 +145,6 @@ Please note that the leading `-` characters are not part of the featureset name 
 | support_multicharts | on | | Enables context menu actions (Clone, Sync) related to Multiple Chart Layout
 | header_layouttoggle | on | | Shows the Select Layout button in the header
 | add_to_watchlist | on | 1.9 | Enables "Add symbol to Watchlist" item in the menu
-| footer_screenshot | on | 1.11 | Shows a screenshot button in the footer (Account Manager)
 | open_account_manager | on | 1.11 | Keeps the Account Manager opened by default
 | trading_notifications | on | 1.11 | Shows trading notifications on the chart
 | multiple_watchlists | on | 1.12 | Enables creating of multiple watchlists
@@ -151,3 +160,10 @@ Please note that the leading `-` characters are not part of the featureset name 
 | show_order_panel_on_start | off | 17 | Order Panel is visible when the chart opens
 | order_panel_close_button | on | 17 | Shows close Order Panel button
 | order_panel_undock | on | 17 | Shows the Undock button in the Order Panel Settings
+| chart_hide_close_position_button | off | 22 | Hide the close button for position
+| chart_hide_close_order_button | off | 22 | Hide the close button for order
+| watchlist_import_export | on | | Enables watchlist export and import
+| dom_widget | off | 22 | Enables DOM widget visibility
+| keep_object_tree_widget_in_right_toolbar | off | 23 | Keeps Object Tree widget in the right toolbar
+| show_last_price_and_change_only_in_series_legend | off | 23 | Show only the last price and change values in the main series legend.
+| show_context_menu_in_crosshair_if_only_one_item | off | 23 | Show a context menu on clicking the crosshair menu even when there's only 1 item to show.

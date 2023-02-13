@@ -42,6 +42,12 @@ To change properties, use [Series Api](./Series-Api).
 - `linewidth` (`number`)
 - `transparency` (`number`)
 
+### Column
+
+- `upColor` (`string`)
+- `downColor` (`string`)
+- `barColorsOnPrevClose` (`boolean`)
+
 ### Heikin Ashi
 
 - `upColor` (`string`)
@@ -78,6 +84,7 @@ To change properties, use [Series Api](./Series-Api).
 - `bottomFillColor2` (`string`)
 - `topLineColor` (`string`)
 - `bottomLineColor` (`string`)
+- `baselineColor` (`string`)
 - `topLineWidth` (`number`)
 - `bottomLineWidth` (`number`)
 - `transparency` (`number`)

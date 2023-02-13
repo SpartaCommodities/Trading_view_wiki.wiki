@@ -26,6 +26,7 @@ Here is a list of methods supported by the chart.
   * [setChartType(type)](#setcharttypetype)
   * [setTimezone(timezone)](#settimezonetimezone)
   * [getTimezone()](#gettimezone)
+  * [getTimezoneApi()](#gettimezoneapi)
 * [Studies And Shapes](#studies-and-shapes)
   * [getAllShapes()](#getallshapes)
   * [getAllStudies()](#getallstudies)
@@ -68,6 +69,8 @@ Here is a list of methods supported by the chart.
   * [isPriceToBarRatioLocked()](#ispricetobarratiolocked)
   * [getAllPanesHeight()](#getAllPanesHeight)
   * [setAllPanesHeight(heights)](#setAllPanesHeightheights)
+  * [maximizeChart()](#maximizeChart)
+  * [restoreChart()](#restoreChart)
 * [Other](#other)
   * [exportData(options)](#exportdataoptions)
   * [selection()](#selection)
@@ -218,13 +221,16 @@ widget.activeChart().onVisibleRangeChanged().subscribe(
 
 1. `range`: object, `{ from, to }`
     * `from`, `to`: unix timestamps, UTC
-1. `options`: `{ applyDefaultRightMargin, percentRightMargin }`
-    * `applyDefaultRightMargin`: indicates whether the library should apply the default right margin to the right border if it points on the last bar.
-    * `percentRightMargin`: indicates whether the library should apply the percent right margin to the right border if it points on the last bar.
+    * `to` is optional, and will fallback to the timestamp of the latest bar on the chart
+1. `options`: optional argument, `{ applyDefaultRightMargin, percentRightMargin }`
+    * `applyDefaultRightMargin`: boolean, indicates whether the library should apply the default right margin
+    * `percentRightMargin`: number, indicates whether the library should apply the percent right margin
 
 Forces the chart to adjust its parameters (scroll, scale) to make the selected time period fit the widget.
 
 Returns a Promise object, which will be resolved after visible range is applied.
+
+`applyDefaultRightMargin` and `percentRightMargin` apply a margin between the latest bar on the chart and the right edge of the chart. Note that when either of these options are specified that the `to` value of the range specified will be ignored and the timestamp of the latest bar on the chart will be used instead.
 
 This method was introduced in version `1.2`.
 
@@ -367,6 +373,7 @@ Sets the main series style.
 | Hollow Candle | 9 | ChartStyle.HollowCandle | ✓ | ✓ |
 | Baseline | 10 | ChartStyle.Baseline | ✓ | ✓ |
 | Hi-Lo | 12 | ChartStyle.HiLo | ✓ | ✓ |
+| Column | 13 | ChartStyle.Column | ✓ | ✓ |
 
 ```javascript
 widget.activeChart().setChartType(12);
@@ -386,6 +393,8 @@ widget.activeChart().setTimezone('Asia/Singapore');
 
 Makes the chart change its timezone.
 
+**Deprecated**: Use [setTimezone](Timezone-Api#settimezonetimezoneid-options) instead. This is going to be removed in future releases.
+
 ### getTimezone()
 
 *Since version 1.15.*
@@ -395,6 +404,14 @@ Returns the current [timezone](Widget-Constructor#timezone) of the chart.
 ```javascript
 console.log(widget.activeChart().getTimezone());
 ```
+
+**Deprecated**: Use [getTimezone](Timezone-Api#gettimezone) instead. This is going to be removed in future releases.
+
+### getTimezoneApi()
+
+*Since version 22.*
+
+Returns a [TimezoneApi](Timezone-Api) that allows you to interact with the chart's timezone.
 
 ### canZoomOut()
 
@@ -457,7 +474,8 @@ widget.activeChart().setEntityVisibility(id, false); // Hide the entity with id
 1. `name`: string, name of an indicator as shown in the `Indicators` widget
 1. `forceOverlay`: forces the Charting Library to place the created study on the main pane
 1. `lock`: boolean, shows whether a user will be able to remove/change/hide the study or not
-1. `inputs`: (starting from version `1.2`) an array of study inputs. This array is expected to contain input values in the same order as in the study properties dialog.
+1. `inputs`: (starting from version `1.2` **Deprecated**) an array of study inputs. This array is expected to contain input values in the same order as in the study properties dialog.
+**From version v22** it's an object containing named properties from the study properties dialog.
 1. `overrides`: (starting from version `1.2`) an object [containing properties](Studies-Overrides) you'd like to set for your new study. Note that you should not specify the study name. Start a property path with a plot name.
 1. `options`: object with the the following keys:
     * `checkLimit` - if it is `true` then the study limit dialog will be shown if the limit is exceeded.
@@ -476,10 +494,19 @@ Returns a [Promise](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Refe
 
 Creates a study on the main symbol. Here are the examples:
 
+**Deprecated**:
+
 * `widget.activeChart().createStudy('MACD', false, false, [14, 30, "close", 9])`
 * `widget.activeChart().createStudy('Moving Average Exponential', false, false, [26])`
 * `widget.activeChart().createStudy('Stochastic', false, false, [26], {"%d.color" : "#FF0000"})`
 * `widget.activeChart().createStudy('Price Channel', true, false, [26], null, {checkLimit: false, priceScale: 'new-left'})`
+
+**From version 22**:
+
+* `widget.activeChart().createStudy('MACD', false, false, { in_0: 14, in_1: 30, in_3: 'close', in_2: 9 })`
+* `widget.activeChart().createStudy('Moving Average Exponential', false, false, { length: 26 })`
+* `widget.activeChart().createStudy('Stochastic', false, false, { in_0: 26 }, {"%d.color" : "#FF0000"})`
+* `widget.activeChart().createStudy('Price Channel', true, false, { in_0: 26 }, null, {checkLimit: false, priceScale: 'new-left'})`
 
 **Remark**: The `Compare` study has 2 inputs: `[dataSource, symbol]`. Supported `dataSource` values are: `["close", "high", "low", "open"]`.
 
@@ -535,7 +562,9 @@ This is a shorthand for [createMultipointShape](#createmultipointshapepoints-opt
     * `channel`: If the price is not set then `channel` value defines where the shape is placed relative to the bar. Possible values are `open`, `high`, `low`, `close`.
         If no channel is specified then 'open' is a default value.
 1. `options`: object `{shape, [text], [lock], [overrides]}`, it is the same as in [createMultipointShape](#createmultipointshapepoints-options) method.
-    * `shape` may be one of the [identifiers](Shapes-and-Overrides) that require only one point.
+    * `shape` may be one of the following identifiers that require only one point:
+        `arrow_up` | `arrow_down` | `flag` | `vertical_line` | `horizontal_line` | `long_position` | `short_position` | `icon`
+
         `flag` is the default value.
     * `text` is an optional argument. It's the text that will be included in the shape if it's supported. Additional field `showLabel` in overrides may be necessary.
     * `lock` shows whether a user will be able to remove/change/hide the shape or not.
@@ -578,6 +607,7 @@ widget.activeChart().createShape({ time: 1514764800 }, { shape: 'vertical_line' 
         If not specified the line tool is placed on top of all existing chart objects.
     * `showInObjectsTree`: Displays the shape in the Objects Tree dialog. The default value is `true`.
     * `ownerStudyId`: optional argument of `EntityId` type. It can be used to bind a line tool to a study. For instance, it can be used to create a shape on an additional pane.
+    * `filled`: **defaults to true**. If true, and the shape supports it, fills the shape with color.
 
 The function returns `entityId` - unique ID of the shape if the creation was successful and `null` if it wasn't.
 
@@ -600,6 +630,15 @@ widget.activeChart().createMultipointShape(
     }
 );
 
+```
+
+### createAnchoredShape(position, options)
+
+1. `position`: a object describing the percentage-based x and y position of the new shape.
+2. `options`: an object with the same possible properties as described under [createMultipointShape](#createmultipointshapepoints-options), but with the `shape` property restricted to be a anchored shape.
+
+```javascript
+widget.createAnchoredShape({ x: 0.1, y: 0.9 }, { shape: 'anchored_text', text: 'Hello, charts!', overrides: { color: 'green' }});
 ```
 
 ### getShapeById(entityId)
@@ -1029,6 +1068,8 @@ console.log(widget.activeChart().getVisiblePriceRange());
 
 *Starting from version 1.15.*
 
+**Deprecated**: Use [rightOffset](Time-Scale-Api#rightoffset) instead.
+
 Returns the distance from the right edge of the chart to the last bar, measured in bars.
 This is actually the current scrolling position of the chart, including the right margin.
 
@@ -1039,6 +1080,8 @@ console.log(widget.activeChart().scrollPosition());
 ### defaultScrollPosition()
 
 *Starting from version 1.15.*
+
+**Deprecated**: Use [defaultRightOffset](Time-Scale-Api#defaultrightoffset) instead.
 
 Returns the default distance from the right edge of the chart to the last bar, measured in bars.
 
@@ -1096,6 +1139,22 @@ Set the height for each panes in the order provided by the array.
 console.log(widget.activeChart().setAllPanesHeight([250, 400, 200]));
 ```
 
+### maximizeChart()
+
+Maximize to its full size currently selected chart.
+
+```javascript
+widget.activeChart().maximizeChart();
+```
+
+### restoreChart()
+
+Restore to its initial size currently selected chart.
+
+```javascript
+widget.activeChart().restoreChart();
+```
+
 ## Other
 
 ### exportData(options)
@@ -1112,6 +1171,7 @@ console.log(widget.activeChart().setAllPanesHeight([250, 400, 200]));
     * `includeSeries` (`boolean`, default `true`) - defines whether the exported data should contain the main series (open, high, low, close).
     * `includedStudies` - which studies should be included in the exported data
         (by default, the value is `'all'` which means that all studies are included, but if you want to export only some of them then you can assign an array of [studies' ids](#getallstudies)).
+    * `includeDisplayedValues` (`boolean`, default `false`) - returns formatted values for every value according to data source's formatter and params.
 
 Exports data from the chart, returns a Promise object. This method doesn't load data. The result has the following structure:
 
@@ -1122,6 +1182,7 @@ Exports data from the chart, returns a Promise object. This method doesn't load 
     * `type` (`'value'`)
     * `sourceType` (`'series'`)
     * `plotTitle` (`string`) - the name of the plot (open, high, low, close).
+    * `sourceTitle` (`string`) - title of the series
   * `StudyFieldDescriptor` - description of a study field. It contains the following fields:
     * `type` (`'value'`)
     * `sourceType` (`'study'`)
@@ -1131,6 +1192,10 @@ Exports data from the chart, returns a Promise object. This method doesn't load 
 
 * `data` is an array of [Float64Array](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Float64Array)s.
    Each `Float64Array` array has the same length as `schema` array and represents the associated field's item.
+
+* `displayedData` is an array of arrays of strings (i.e. `string[][]`).
+   Each inner array has the same length as `schema` array and represents the display value of the associated field element.
+   Note that this array will be empty if `includeDisplayedValues` option is `false`.
 
 **Examples:**
 
@@ -1142,6 +1207,7 @@ Exports data from the chart, returns a Promise object. This method doesn't load 
 1. `widget.activeChart().exportData({ includeTime: false, to: Date.UTC(2018, 0, 1) / 1000 })` - to export series' data before `2018-01-01`.
 1. `widget.activeChart().exportData({ includeTime: false, from: Date.UTC(2018, 0, 1) / 1000 })` - to export series' data in the range before `2018-01-01`.
 1. `widget.activeChart().exportData({ includeTime: false, from: Date.UTC(2018, 0, 1) / 1000, to: Date.UTC(2018, 1, 1) / 1000 })` - to export series' data in the range between `2018-01-01` and `2018-02-01`.
+1. `widget.activeChart().exportData({ includeDisplayedValues: true })` - to export all displayed data on the chart.
 
 #### User time
 

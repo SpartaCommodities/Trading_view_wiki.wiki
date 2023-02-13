@@ -38,7 +38,7 @@ Optional type of the instrument.
 - `index`
 - `forex`
 - `futures`
-- `bitcoin`
+- `crypto`
 - `expression`
 - `spread`
 - `cfd`
@@ -113,9 +113,11 @@ Timezone of the exchange for this symbol. We expect to get the name of the time 
 - `Asia/Hong_Kong`
 - `Asia/Jakarta`
 - `Asia/Jerusalem`
+- `Asia/Karachi`
 - `Asia/Kathmandu`
 - `Asia/Kolkata`
 - `Asia/Kuwait`
+- `Asia/Manila`
 - `Asia/Muscat`
 - `Asia/Qatar`
 - `Asia/Riyadh`
@@ -134,6 +136,10 @@ Timezone of the exchange for this symbol. We expect to get the name of the time 
 - `Europe/Athens`
 - `Europe/Belgrade`
 - `Europe/Berlin`
+- `Europe/Bratislava`
+- `Europe/Brussels`
+- `Europe/Bucharest`
+- `Europe/Budapest`
 - `Europe/Copenhagen`
 - `Europe/Helsinki`
 - `Europe/Istanbul`
@@ -162,7 +168,7 @@ Timezone of the exchange for this symbol. We expect to get the name of the time 
 Format of displaying labels on the price scale:
 
 - `price` - formats decimal or fractional numbers based on `minmov`, `pricescale`, `minmove2` and `fractional` values
-- `volume` - formats decimal numbers in thousands, millions or billions
+- `volume` - formats decimal numbers in thousands, millions, billions or trillions
 
 ## minmov, pricescale, minmove2, fractional
 
@@ -213,7 +219,9 @@ Boolean value showing whether the symbol includes intraday (minutes) historical 
 
 If it's `false` then all buttons for intraday resolutions will be disabled for this particular symbol.
 
-If it is set to `true`, all resolutions that are supplied directly by the datafeed must be provided in `intraday_multipliers` array.
+If it is set to `true`, all intradays resolutions that are supplied directly by the datafeed must be provided in `intraday_multipliers` array.
+
+**WARNING** Any daily, weekly or monthly resolutions cannot be inferred from intraday resolutions!
 
 ## supported_resolutions
 
@@ -228,8 +236,8 @@ Resolution availability logic (pseudocode):
 ```javascript
 resolutionAvailable  =
     resolution.isIntraday
-        ? symbol.has_intraday && symbol.supports_resoluiton(resolution)
-        : symbol.supports_resoluiton(resolution);
+        ? symbol.has_intraday && symbol.supported_resolutions(resolution)
+        : symbol.supported_resolutions(resolution);
 ```
 
 In case of absence of `supported_resolutions` in a symbol info all DWM resolutions will be available. Intraday resolutions will be available if `has_intraday` is `true`.
@@ -282,7 +290,19 @@ If it's `false` then all buttons for resolutions that include ticks will be disa
 
 The boolean value showing whether data feed has its own daily resolution bars or not.
 
-If `has_daily` = `false` then Charting Library will build the respective resolutions using 1-minute bars by itself. If not, then it will request those bars from the data feed.
+If `has_daily` = `false` then Charting Library will build the respective resolutions using 1-minute bars by itself. If not, then it will request those bars from the data feed only if specified resolution belongs to `daily_multipliers`, otherwise an error will be thrown.
+
+## daily_multipliers
+
+*Default:* `['1']`
+
+Array (of strings) containing the [resolutions](Resolution#Days) (in days - without the suffix) supported by the data feed.
+
+For example it could be something like
+
+```javascript
+daily_multipliers = ['1', '3', '4', '6', '7'];
+```
 
 ## has_weekly_and_monthly
 
@@ -290,7 +310,31 @@ If `has_daily` = `false` then Charting Library will build the respective resolut
 
 The boolean value showing whether data feed has its own weekly and monthly resolution bars or not.
 
-If `has_weekly_and_monthly` = `false` then Charting Library will build the respective resolutions using daily bars by itself. If not, then it will request those bars from the data feed.
+If `has_weekly_and_monthly` = `false` then Charting Library will build the respective resolutions using daily bars by itself. If not, then it will request those bars from the data feed using either the `weekly_multipliers` or `monthly_multipliers` if specified. If resolution is not within either list an error will be raised.
+
+## weekly_multipliers
+
+*Default:* `['1']`
+
+Array (of strings) containing the [resolutions](Resolution#Weeks) (in weeks - without the suffix) supported by the data feed.
+
+For example it could be something like
+
+```javascript
+weekly_multipliers = ['1', '5', '10'];
+```
+
+## monthly_multipliers
+
+*Default:* `['1']`
+
+Array (of strings) containing the [resolutions](Resolution#Months) (in months - without the suffix) supported by the data feed.
+
+For example it could be something like
+
+```javascript
+monthly_multipliers = ['1', '3', '4', '5', '10'];
+```
 
 ## has_empty_bars
 
@@ -304,9 +348,21 @@ Flag `has_emtpy_bars` = `true` cannot be used if featureset `disable_resolution_
 
 ## has_no_volume
 
+NOTE: `has_no_volume` is deprecated and will be removed in future releases, you should use `visible_plots_set` instead.
+
 *Default:* `false`
 
 Boolean showing whether the symbol includes volume data or not.
+
+## visible_plots_set
+
+*Default:* `ohlcv`
+
+Represents what values are supported by the symbol. Possible values:
+
+- `ohlcv` - the symbol supports open, high, low, close and has volume
+- `ohlc` - the symbol supports open, high, low, close, but doesn't have volume
+- `c` - the symbol supports only close, it's displayed on the chart using line-based styles only
 
 ## volume_precision
 
@@ -364,3 +420,20 @@ A unique identifier of a unit in which the instrument is traded or some other id
 ## unit_conversion_types
 
 Allowed unit conversion group names. See also [units](JS-Api#units).
+
+## subsession_id
+
+The subsession ID of this symbol. The value of this property should match one of the `id`s from `subsessions`. Should usually be `'regular'` or `'extended'` depending on whether or not the symbol is in extended trading mode.
+
+## subsessions
+
+Read more about [extended sessions here](Extended-Sessions)
+
+An array of objects describing the subsessions of this symbol.
+
+Each object must have the properties `id`, `description`, and `session`:
+
+- `id` is a unique identifier for the subsession.
+- `description` is a description of subsession. For example `'Regular Trading Hours'`.
+- `session` is a session string. See [session](#session) for more information.
+- `'session-correction'` is an optional sesion correction string. See [corrections](#corrections) for more information.

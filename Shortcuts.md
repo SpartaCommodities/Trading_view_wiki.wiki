@@ -13,12 +13,14 @@
 | Change Interval | Number or , |
 | Move chart 1 bar to the left | ⇦ |
 | Move chart 1 bar to the right | ⇨ |
+| Zoom in | Ctrl + ⇧ |
+| Zoom out | Ctrl + ⇩ |
 | Move further to the left | Ctrl + ⇦ |
 | Move further to the right | Ctrl + ⇨ |
 | Toggle maximize chart | Alt + Enter or Alt + Click |
 | Toggle maximize pane | Doubleclick |
+| Toggle collapse pane | Ctrl + Doubleclick |
 | Go to date | Alt + g |
-| Add text note for symbol | Alt + n |
 | Take snapshot | Alt + s |
 | Reset chart | Alt + r |
 | Invert series scale | Alt + i |

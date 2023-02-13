@@ -6,13 +6,77 @@ Here is the list of breaking changes:
 
 <!-- markdownlint-disable no-emphasis-as-header -->
 
+## Version 23
+
+- `Average close price line` is now masked by default in Chart settings and can be shown by using `show_average_close_price_line_and_label` featureset.
+
+**UI changes**
+
+- With this version you will notice that the top toolbar has been redesigned with the following changes:
+
+  - Button padding & separator size have been reduced
+  - Compare button has shifted next to Symbol
+  - Drawing icon is now more prominent
+  - New fullscreen icon
+  - Save button style better highlights when there's a change
+  - Top toolbar now extends to left & right edges
+  - UI font changes to a default system one
+  - Undo/redo buttons are now relocated next to the save button
+
+## Version 22
+
+- Methods [getTimezone](Chart-Methods#gettimezone) and [setTimezone](Chart-Methods#settimezonetimezone) have been deprecated and will be removed in future versions. Use [getTimezoneApi](Chart-Methods#gettimezoneapi) instead.
+
+- POST request data format sent to [snapshot_url](Widget-Constructor#snapshot_url) has been changed.
+Since this version this request contains `multipart/form-data` with the field `preparedImage` that represents binary data of the snapshot image in `image/png` format.
+
+- Optional `inputs` arguments for [createStudy](Chart-Methods#createstudyname-forceoverlay-lock-inputs-overrides-options) has been changed from using an array of ordered values to an object with named properties. You can still use array-like inputs but it will be removed in further releases.
+
+- The set of inputs for Moving Average study has been changed and the first input now is a symbol. If you used `createStudy` to create Moving Average study you will have to modify the list of inputs by simply adding an empty string as the first element:
+
+    ```javascript
+    tvWidget.activeChart().createStudy('Moving Average', true, false, ['', 9]);
+    ```
+
+    instead of
+
+    ```javascript
+    tvWidget.activeChart().createStudy('Moving Average', true, false, [9]);
+    ```
+
+- Study `Ichimoku` has been modified with some `Inputs` & `Style` properties renamed.
+
+- Both `scrollPosition` and `defaultScrollPosition` from [Chart-Methods](Chart-Methods#scrollposition) have been deprecated in favour of [rightOffset](Time-Scale-Api#rightoffset) and [defaultRightOffset](Time-Scale-Api#defaultrightoffset) accordingly.
+
+- The `rest.html` file and `datafeeds/rest` directory have been removed.
+
+- When [subscribed](Widget-Methods#subscribeevent-callback) to `drawing_event` a `click` is no longer emitted when a drawing is created. A `create` event is emitted instead.
+
+- Study `True Strength Indicator` has been renamed to `True Strength Index` and modified with its style elements being properly named with 1st `Plot` becoming `True Strength Index` & second `Plot` becoming `Signal`.
+
+**Trading Terminal**
+
+- The [`watchList`](Widget-Methods#chart-watchlist) method now returns a promise that resolves a watchlist API object when the watchlist widget has loaded.
+
+- `suggestedQty` has been removed from the [Trading Host](Trading-Host).
+
+- `dome_widget` featureset which controls the DOM widget visibility has be deprecated in favour of `dom_widget`.
+
 ## Version 21
 
 - Featureset `show_dialog_on_snapshot_ready` has been removed. [takeScreenshot](Widget-Methods#takescreenshot) makes a snapshot silently, so you can use the URL from [onScreenshotReady](Widget-Methods#subscribeevent-callback) callback to show your own dialog instead.
 
 - Field `holidays` from [SymbolInfo](Symbology) has been renamed to [`session_holidays`](Symbology#session_holidays).
 
+- `changeTheme` from [Widget Methods](Widget-Methods#changethemethemename-options) now returns a Promise. You can apply other style modifications after the promise is fulfilled.
+
+- [Symbol type](Symbology#type) `bitcoin` has been renamed to `crypto`.
+
+- The symbol search dialog suggestions list uses the `full_name` instead of the `exchange` and `symbol` value. This data is provided by your implementation of [searchSymbols](JS-Api#searchsymbolsuserinput-exchange-symboltype-onresultreadycallback).
+
 **Trading Terminal**
+
+- `supportModifyOrder` flag has been marked deprecated and will be removed in future versions. Use `supportModifyOrderPrice`, `supportEditAmount` and `supportModifyBrackets` instead.
 
 - `empty` formatter has been removed.
 
@@ -63,17 +127,6 @@ _Note: container_id has been marked deprecated. It's now preferable to switch to
 
 - [crossHairMoved](Chart-Methods#crossHairMoved) has been changed from a _callback_ parameter to `crossHairMoved()` with a `Subscription` model.
 It will still return the same object `params: {time, price}`.
-
-**Trading Terminal**
-
-- The default value of the `supportPLUpdate` flag has been changed to `true`.
-
-- [Trading Host](Trading-Host) `defaultDropdownMenuActions` options have been changed. Options `selectAnotherBroker` and `disconnect` have been removed.
-
-- The return value of the method `buttonDropdownActions` in the [Trading Host](Trading-Host) has been changed from `BindPopupMenuActionDescription[]` to array of [ActionMetaInfo](Trading-Objects-and-Constants#ActionMetaInfo).
-
-- The `orderDialogOptions` object has been removed from the Broker's Configuration. Please use the `getOrderDialogOptions` method to customize the Order dialog.
-- The `className` field has been removed from the [Account Manager column description](Account-Manager#Column-description). Use the [alignment](Account-Manager#alignment) field to control the alignment of the cell value.
 - `force_session_rebuild` field in the symbol info has been removed
 
 - Count and type of [getBars](JS-Api#getbarssymbolinfo-resolution-periodparams-onhistorycallback-onerrorcallback) arguments has been changed - `from`, `to` and `firstDataRequest` arguments have been combined into the `periodParams` object.
@@ -109,6 +162,17 @@ It will still return the same object `params: {time, price}`.
     For example, if you previously had `ctx.new_sym(newSym, PineJS.Std.period(this._context), PineJS.Std.period(this._context))`, you need to replace it with `ctx.new_sym(newSym, PineJS.Std.period(this._context))`.
 
 - `calculateHistoryDepth` method from [JS-Api](JS-Api) has been removed. Consider switching to usage of [`countBack`](JS-Api#note-about-periodparams) instead.
+
+**Trading Terminal**
+
+- The default value of the `supportPLUpdate` flag has been changed to `true`.
+
+- [Trading Host](Trading-Host) `defaultDropdownMenuActions` options have been changed. Options `selectAnotherBroker` and `disconnect` have been removed.
+
+- The return value of the method `buttonDropdownActions` in the [Trading Host](Trading-Host) has been changed from `BindPopupMenuActionDescription[]` to array of [ActionMetaInfo](Trading-Objects-and-Constants#ActionMetaInfo).
+
+- The `orderDialogOptions` object has been removed from the Broker's Configuration. Please use the `getOrderDialogOptions` method to customize the Order dialog.
+- The `className` field has been removed from the [Account Manager column description](Account-Manager#Column-description). Use the [alignment](Account-Manager#alignment) field to control the alignment of the cell value.
 
 ## Version 18
 

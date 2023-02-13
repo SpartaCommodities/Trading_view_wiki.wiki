@@ -69,6 +69,16 @@ Returns the points of the shape - an array of the [PricedPoint](#pricedpoint) ob
 
 Set the new points of the shape.
 
+### getAnchoredPosition()
+
+Returns the "position percents" of a fixed (anchored) shape, for example the anchored text shape.
+
+### setAnchoredPosition(positionPercents)
+
+1. `positionPercents` - an array of position percent objects. Each object should have a `x` and `y` property. For example `[{ x: 0.5, y: 0.5 }]` are position percents for the centre of the chart.
+
+Set the position percents of a fixed (anchored) shape, for example the anchored text shape.
+
 ## Primitive Types
 
 ### PricedPoint

@@ -62,9 +62,19 @@ Example: `["1", "15", "240", "D", "6M"]` will give you "1 minute, 15 minutes, 4 
 
 #### currency_codes
 
-An array of supported currencies for currency conversion.
+An array of supported currencies for currency conversion. Each item might have one of the following types:
+
+* an object with properties `{ id: string, code: string, logoUrl?: string, description?: string }`.
+
+    Note that `id` and `code` fields are mandatory whereas `logoUrl` and `description` are optional.
+
+    `logoUrl` is a URL to an image of the currency. SVG logos are preferable, but please make sure that a provided image fits fine in the currency select control (for raster images the size of 24x24px is expected).
+
+* a string. The library will automatically convert it to `{ id: value, code: value }` object.
 
 Example: `["USD", "EUR", "GBP"]`.
+
+Example: `[{ id: "USD", code: "USD", description: "$" }, { id: "EUR", code: "EUR", description: "€" }]`.
 
 #### units
 
@@ -131,7 +141,7 @@ This call is intended to provide the list of symbols that match the user's searc
         "description": "<symbol description>",
         "exchange": "<symbol exchange name>",
         "ticker": "<symbol ticker name, optional>",
-        "type": "stock" // or "futures" or "bitcoin" or "forex" or "index"
+        "type": "stock" // or "futures" or "crypto" or "forex" or "index"
     },
     {
         //    .....
@@ -151,6 +161,7 @@ If no symbols are found, then callback should be called with an empty array. See
     field is set and `currency_code` is provided in the original symbol information. Read more about [currency conversion](Price-Scale#currency-conversion).
     1. `unitId`: string. It may be provided to indicate the unit for conversion if `units` configuration
         field is set and `unit_id` is provided in the original symbol information.
+    1. `session`: string. It may be provided if [extended sessions](Extended-Sessions) are enabled and the chart needs to resolve the symbol for a specific subsession.
 
 Charting Library will call this function when it needs to get [SymbolInfo](Symbology#symbolinfo-structure) by symbol name.
 
@@ -167,7 +178,7 @@ Charting Library will call this function when it needs to get [SymbolInfo](Symbo
 1. `onHistoryCallback`: callback function for historical data. It should be called **just once**. This function has 2 arguments:
     1. Array of `bars`. See below.
     1. `Meta information`: See below.
-1. `onErrorCallback`: callback function for errors. The only argument of this function is a text error message. This message is not displayed and is reserved for the future.
+1. `onErrorCallback`: callback function for errors. The only argument of this function is a text error message.
 
 This function is called when the chart needs a history fragment defined by dates range.
 
@@ -254,7 +265,7 @@ The Library assumes that you will call `onDataCallback` only once per `getMarks`
 * `time`: unix time, UTC
 * `color`: `red` | `green` | `blue` | `yellow` | `{ border: '#ff0000', background: '#00ff00' }`
 * `text`: mark popup text. HTML supported
-* `label`: a letter to be printed on a mark. Single character
+* `label`: a letter to be printed on a mark. **Note:** the label text is only shown on marks with a diameter of at least 14 pixels. If you require that the label is always shown then use a `minSize` of at least 14 for all marks. Up to two characters can be displayed if the `two_character_bar_marks_labels` feature is enabled.
 * `labelFontColor`: color of a letter on a mark
 * `minSize`: minimum mark size (diameter, pixels) (default value is `5`)
 
@@ -283,6 +294,7 @@ The Library assumes that you will call `onDataCallback` only once per `getTimesc
 * `color`: `red` | `green` | `blue` | `yellow` | ... | `#000000`
 * `label`: a letter to be printed on a mark. Single character
 * `tooltip`: array of text strings. Each element of the array is a new text line of a tooltip.
+* `shape`: optional mark shape. For possible values see the `TimeScaleMarkShape` type in the TypeScript type definitions.
 
 Only one mark per bar is allowed. Marks outside of the bars are not allowed.
 

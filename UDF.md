@@ -81,7 +81,8 @@ The response structure is similar (but **not equal**) to [SymbolInfo](Symbology#
 * `fractional`
 * `pricescale`
 * `has-intraday`
-* `has-no-volume`
+* `has-no-volume` (NOTE: `has-no-volume` is deprecated and will be removed in future releases, use `visible-plots-set` instead)
+* `visible-plots-set`
 * `type`
 * `ticker`
 * `timezone`
@@ -241,7 +242,9 @@ Request: `GET /marks?symbol=<ticker_name>&from=<unix_timestamp>&to=<unix_timesta
 * `resolution`: string
 
 A response is expected to be an object with some properties listed below.
-This object is similar to [respective response](JS-Api#getmarkssymbolinfo-from-to-ondatacallback-resolution) in JS API, but each property is treated as a table column, as described above.
+This object is similar to [respective response](JS-Api#getmarkssymbolinfo-from-to-ondatacallback-resolution) in JS API, but each property is treated as a table column, as described above.  
+
+If the `two_character_bar_marks_labels` feature is enabled then at most the first two characters of the `label` text will be displayed. Otherwise only the first character will be displayed.
 
 ```javascript
 {
@@ -273,6 +276,7 @@ A response is expected to be an array of objects with properties listed below.
 * `label`: a letter to be displayed in a circle
 * `time`: unix time
 * `tooltip`: tooltip text
+* `shape`: optional mark shape. For possible values see the `TimeScaleMarkShape` type in the TypeScript type definitions.
 
 **Note:** this call will be requested if your data feed sent `supports_timescale_marks: true` in the configuration data.
 

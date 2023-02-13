@@ -52,6 +52,7 @@ Below is a complete list of supported parameters. Use [Widget methods](Widget-Me
   * [load_last_chart](#load_last_chart)
   * [theme](#theme)
   * [custom_css_url](#custom_css_url)
+  * [custom_font_family](#custom_font_family)
   * [loading_screen](#loading_screen)
   * [favorites](#favorites)
   * [save_load_adapter](#save_load_adapter)
@@ -60,6 +61,10 @@ Below is a complete list of supported parameters. Use [Widget methods](Widget-Me
   * [additional_symbol_info_fields](#additional_symbol_info_fields)
   * [header_widget_buttons_mode](#header_widget_buttons_mode)
   * [time_scale](#time_scale)
+  * [custom_translate_function](#custom_translate_function)
+  * [symbol_search_complete](#symbol_search_complete)
+  * [context_menu](#context_menu)
+  * [settings_overrides](#settings_overrides)
 * Trading Terminal only
   * [widgetbar](#widgetbar)
   * [rss_news_feed](#rss_news_feed)
@@ -102,12 +107,24 @@ datafeed: new Datafeeds.UDFCompatibleDatafeed("https://demo_feed.tradingview.com
 
 ### timeframe
 
-Sets the default timeframe of the chart. Timeframe is a period of bars that will be loaded and shown on the screen.
-Valid timeframe is a number with a letter D for days and M for months.
+Sets the default timeframe of the chart.
+
+The timeframe can be relative to the current date, or a range.
+
+A relative timeframe is a number with a letter D for days and M for months:
 
 ```javascript
 timeframe: '3M',
 ```
+
+A range is an object with to and from properties. The to and from properties should be UNIX timestamps:
+
+```javascript
+timeframe: { from: 1640995200, to: 1643673600 } // from 2022-01-01 to 2022-02-01
+```
+
+**Note**:
+When using a range the chart will still request data up to the current date. This is to enable scrolling foreward in time once the chart has loaded.
 
 ### timezone
 
@@ -133,6 +150,8 @@ A path to a `static` folder.
 ```javascript
 library_path: "charting_library/",
 ```
+
+* If you would like to host the library on a separate origin to the page containing the chart then please view the following guide: [Hosting the library on a separate origin](Hosting-Library-Cross-Origin).
 
 ### width, height
 
@@ -276,10 +295,13 @@ numeric_formatting: { decimal_sign: "," },
 It is an object that contains the following fields:
 
 1. timeFormatter
-1. dateFormatter
+2. dateFormatter
+3. tickMarkFormatter
+4. priceFormatterFactory
+5. studyFormatterFactory
 
 You can use these formatters to adjust the display format of the date and time values.
-Both values are objects that include functions such as `format` and `formatLocal`:
+`timeFormatter` and `dateFormatter` are objects that include functions such as `format` and `formatLocal`:
 
 ```javascript
 function format(date)
@@ -288,18 +310,137 @@ function formatLocal(date)
 
 These functions should return the text that specifies date or time. `formatLocal` should convert date and time to local timezone.
 
+`tickMarkFormatter` is a function with the following signature:
+
+```typescript
+function tickMarkFormatter(date: Date, tickMarkType: TickMarkType): string;
+
+/**
+ * Represents the type of a tick mark on the time axis.
+ */
+type TickMarkType =
+    /**
+     * The start of the year (e.g. it's the first tick mark in a year).
+     */
+    | 'Year'
+    /**
+     * The start of the month (e.g. it's the first tick mark in a month).
+     */
+    | 'Month'
+    /**
+     * A day of the month.
+     */
+    | 'DayOfMonth'
+    /**
+     * A time without seconds.
+     */
+    | 'Time'
+    /**
+     * A time with seconds.
+     */
+    | 'TimeWithSeconds';
+```
+
+`priceFormatterFactory` is a function with the following signature:
+
+```typescript
+function priceFormatterFactory(symbolInfo: ISymbolInfo | null, minTick: string): ISymbolValueFormatter;
+
+interface ISymbolValueFormatter {
+    format(price: number, signPositive?: boolean): string;
+}
+
+```
+
+`studyFormatterFactory` is a function with the following signature:
+
+```typescript
+function studyFormatterFactory(format: CustomStudyFormatterFormat, symbolInfo: ISymbolInfo | null): CustomStudyFormatter;
+
+interface CustomStudyFormatter {
+    format(value: number): string;
+}
+
+export interface CustomStudyFormatterFormat {
+    type: 'price' | 'volume' | 'percent';
+    precision: number | undefined;
+}
+```
+
 Example:
 
 ```javascript
 custom_formatters: {
-  timeFormatter: {
-    format: function(date) { var _format_str = '%h:%m'; return _format_str.replace('%h', date.getUTCHours(), 2). replace('%m', date.getUTCMinutes(), 2). replace('%s', date.getUTCSeconds(), 2); }
-  },
-  dateFormatter: {
-    format: function(date) { return date.getUTCFullYear() + '/' + (date.getUTCMonth() + 1) + '/' + date.getUTCDate(); }
-  }
+    timeFormatter: {
+        format: (date) => {
+            const _format_str = '%h:%m';
+            return _format_str
+                .replace('%h', date.getUTCHours(), 2)
+                .replace('%m', date.getUTCMinutes(), 2)
+                .replace('%s', date.getUTCSeconds(), 2);
+        }
+    },
+    dateFormatter: {
+        format: (date) => {
+            return date.getUTCFullYear() + '/' + (date.getUTCMonth() + 1) + '/' + date.getUTCDate();
+        }
+    },
+    tickMarkFormatter: (date, tickMarkType) => {
+        switch (tickMarkType) {
+            case 'Year':
+                return 'Y' + date.getUTCFullYear();
+
+            case 'Month':
+                return 'M' + (date.getUTCMonth() + 1);
+
+            case 'DayOfMonth':
+                return 'D' + date.getUTCDate();
+
+            case 'Time':
+                return 'T' + date.getUTCHours() + ':' + date.getUTCMinutes();
+
+            case 'TimeWithSeconds':
+                return 'S' + date.getUTCHours() + ':' + date.getUTCMinutes() + ':' + date.getUTCSeconds();
+        }
+
+        throw new Error('unhandled tick mark type ' + tickMarkType);
+    },
+    priceFormatterFactory: (symbolInfo, minTick) => {
+        if (symbolInfo?.fractional || minTick !== 'default' && minTick.split(',')[2] === 'true') {
+            return {
+                format: (price, signPositive) => {
+                    // return the appropriate format
+                },
+            };
+        }
+        return null; // this is to use default formatter;
+    },
+    studyFormatterFactory: (format, symbolInfo) => {
+        if (format.type === 'price') {
+            const numberFormat = new Intl.NumberFormat('en-US', { notation: 'scientific' });
+            return {
+                format: (value) => numberFormat.format(value)
+            };
+        }
+
+        if (format.type === 'volume') {
+            return {
+                format: (value) => (value / 1e9).toPrecision(format?.precision || 2) + 'B'
+            };
+        }
+
+        if (format.type === 'percent') {
+            return {
+                format: (value) => `${value.toPrecision(format?.precision || 4)} percent`
+            };
+        }
+
+        return null; // this is to use default formatter;
+    },
 }
 ```
+
+**Remark**: `tickMarkFormatter` must display the UTC date, and not the date corresponding to your local timezone.
 
 ### overrides
 
@@ -327,7 +468,10 @@ enabled_features: ["move_logo_to_main_pane"],
 
 ### snapshot_url
 
-This URL is used to send a POST request with base64-encoded chart snapshots when a user presses the snapshot button. This endpoint should return the full URL of the saved image in the the response.
+This URL is used to send a POST request with binary chart snapshots when a user presses the snapshot button.
+This POST request contains `multipart/form-data` with the field `preparedImage` that represents binary data of the snapshot image in `image/png` format.
+
+This endpoint should return the full URL of the saved image in the the response.
 
 ```javascript
 snapshot_url: "https://myserver.com/snapshot",
@@ -337,7 +481,7 @@ snapshot_url: "https://myserver.com/snapshot",
 
 Function that returns a Promise object with an array of your custom indicators.
 
-`PineJS` variable will be passed as the first argument of this function and can be used inside your indicators to access internal helper functions.
+`PineJS` variable will be passed as the first argument of this function and can be used inside your indicators to access internal helper functions. This PineJS helper library is described in more detail [here](PineJS-Utility-Functions).
 
 See more details [here](Creating-Custom-Studies).
 
@@ -351,7 +495,7 @@ custom_indicators_getter: function(PineJS) {
 
 ### preset
 
-`preset` is a name of predefined widget settings. For now, the only value supported in the `preset` is  `mobile`. The example of this `preset` is [available here](https://charting-library.tradingview.com).
+`preset` is a name of predefined widget settings. For now, the only value supported in the `preset` is  `mobile`. The example of this `preset` is [available here](https://charting-library.tradingview-widget.com).
 
 ```javascript
 preset: "mobile",
@@ -432,6 +576,25 @@ Adds your custom CSS to the chart. `url` should be an absolute or relative path 
 
 ```javascript
 custom_css_url: 'css/style.css',
+```
+
+See [loading_screen](#loading_screen) for adjusting the loading spinner colors.
+
+### custom_font_family
+
+Change the font family used on the chart. The value should be in the same format as the `font-family` property in CSS.
+If you want to use a font that is not available by default on your system, you need to first load the font in your [custom CSS](#custom_css_url).
+
+E.g. importing a google font in your custom CSS:
+
+```css
+@import url('https://fonts.googleapis.com/css2?family=Inconsolata:wght@500&display=swap');
+```
+
+Add `custom_font_family` to your widget options:
+
+```javascript
+custom_font_family: "'Inconsolata', monospace",
 ```
 
 ### loading_screen
@@ -552,6 +715,116 @@ At the moment the only sub-option available are:
 ```javascript
 time_scale: {
     min_bar_spacing: 10,
+}
+```
+
+### custom_translate_function
+
+Use this property to set your own translation function. `key` and `options` will be passed to the function.
+
+You can use this function to provide custom translations for some strings.
+
+The function should return either a string with a new translation or `null` to fallback to the default translation.
+
+For example, if you want to rename "Trend Line" shape to "Line Shape", then you can do something like this:
+
+```javascript
+custom_translate_function: (key, options) => {
+    if (key === 'Trend Line') {
+        // patch the title of trend line
+        return 'Line Shape';
+    }
+
+    return null;
+}
+```
+
+### symbol_search_complete
+
+Use this property to set a function to override the symbol input from symbol search dialogs.
+
+For example for you may want to get additional input from the user before deciding which symbol should be resolved.
+
+The function should take one parameter: a `string` of input from the symbol search and should return a `Promise` that resolves with the new symbol string.
+
+**NOTE:** This override is not called when adding a symbol to the watchlist.
+
+```javascript
+symbol_search_complete: (symbol) => {
+    return new Promise((resolve) => {
+        let newSymbol = getNewSymbol(symbol);
+        resolve(newSymbol);
+    });
+}
+```
+
+### context_menu
+
+You could use this object to override context menu in some way.
+
+#### items_processor
+
+Provide this function if you want to change the set of actions being displayed in the context menu.
+
+You can filter out, add yours and re-order items.
+
+The library will call your function each time it wants to display a context menu and with provide a list of items to display.
+This function should return an array of items to display.
+
+A function has the following signature:
+
+```ts
+type ContextMenuItemsProcessor = (items: readonly IActionVariant[], actionsFactory: ActionsFactory) => Promise<readonly IActionVariant[]>;
+```
+
+Where:
+
+* `items` - an array of items the library wants to display
+* `actionsFactory` - a factory you could use to create a new items for the context menu.
+  It consists of the following methods:
+  * `createAction` - creates an action with provided options.
+  * `createAsyncAction` - creates an action that will wait for a promise to get its options. In terms of GUI until a promise is resolved the loader/spinner will be displayed.
+  * `createSeparator` - creates a separator item.
+
+Your function must return a Promise for an array of context menu items to display.
+Please look at [TypeScript declaration file](https://github.com/tradingview/charting_library/blob/unstable/charting_library/charting_library.d.ts) provided with the package for types and possible options/functions you might use.
+
+#### renderer_factory
+
+**EXPERIMENTAL.**
+
+By providing this function you could override the default renderer for context menu.
+The signature of the function is the following:
+
+```ts
+export type ContextMenuRendererFactory = (items: readonly IActionVariant[], params: CreateContextMenuParams, onDestroy: () => void) => Promise<IContextMenuRenderer>;
+```
+
+Where:
+
+* `items` - an array of items the library wants to display
+* `params` - an object representing where the user right-clicked on (only if there is an existing menu), consisting of:
+  * `menuName` - name of the menu
+  * `detail` - object providing more details for the menu:
+    * `type` - could be either `series` | `study`, `shape` or `groupOfShapes`
+    * `id` - string (series), string | null (study), number | string | null (shape) or string | null (groupOfShapes)
+* `onDestroy` - a function that you should call once a created menu is hidden/destroyed
+
+The returned value should be a Promise object that resolves with an object with the following methods:
+
+* `show(pos)` - displays the menu at the position `pos`. Please refer to [TypeScript declaration file](https://github.com/tradingview/charting_library/blob/unstable/charting_library/charting_library.d.ts) for exact type of `position` object.
+* `hide()` - hides the menu.
+* `isShown()` - returns whether a menu is currently displayed.
+
+### settings_overrides
+
+The object that contains new values for values saved to the settings. These overrides will replace any matching values from the settings, regardless of where the settings are loaded from (i.e. local storage or a custom settings adapter). The object is similar to the [overrides](#overrides) object.
+
+[overrides](#overrides) will not affect values that have been saved to settings so this option can be used instead.
+
+```javascript
+settings_overrides: {
+    "linetooltrendline.linecolor": "blue"
 }
 ```
 

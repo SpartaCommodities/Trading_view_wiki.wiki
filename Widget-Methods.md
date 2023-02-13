@@ -25,7 +25,7 @@ widget.onChartReady(function() {
   * [setSymbol(symbol, interval, callback)](#setsymbolsymbol-interval-callback)
   * [remove()](#remove)
   * [closePopupsAndDialogs()](#closepopupsanddialogs)
-  * [selectLineTool(drawingId)](#selectlinetooldrawingid)
+  * [selectLineTool(drawingId)](#selectlinetooldrawingid-options)
   * [selectedLineTool()](#selectedlinetool)
   * [takeScreenshot()](#takescreenshot)
   * [takeClientScreenshot()](#takeclientscreenshotoptions)
@@ -33,8 +33,12 @@ widget.onChartReady(function() {
   * [hideAllDrawingTools](#hidealldrawingtools)
   * [magnetEnabled](#magnetenabled)
   * [magnetMode](#magnetmode)
+  * [supportedChartTypes](#supportedcharttypes)
   * [startFullscreen](#startfullscreen)
   * [exitFullscreen](#exitfullscreen)
+  * [navigationButtonsVisibility](#navigationbuttonsvisibility)
+  * [paneButtonsVisibility](#panebuttonsvisibility)
+  * [dateFormat](#dateformat)
 * [Saving/Loading Charts](#savingloading-charts)
   * [save(callback)](#savecallback)
   * [load(state)](#loadstate)
@@ -45,6 +49,7 @@ widget.onChartReady(function() {
 * [Custom UI Controls](#custom-ui-controls)
   * [onContextMenu(callback)](#oncontextmenucallback)
   * [createButton(options)](#createbuttonoptions)
+  * [createDropdown(options)](#createdropdownoptions)
 * [Dialogs](#dialogs)
   * [showNoticeDialog(params)](#shownoticedialogparams)
   * [showConfirmDialog(params)](#showconfirmdialogparams)
@@ -55,6 +60,7 @@ widget.onChartReady(function() {
   * [mainSeriesPriceFormatter()](#mainseriespriceformatter)
   * [getIntervals()](#getintervals)
   * [getStudiesList()](#getstudieslist)
+  * [getStudyInputs(studyName)](#getstudyinputsstudyname)
   * [undoRedoState()](#undoredostate)
   * [getTheme()](#gettheme)
 * [Customization](#customization)
@@ -65,6 +71,7 @@ widget.onChartReady(function() {
 * :chart: [Trading Terminal only](#chart-trading-terminal-only)
   * [watchList()](#chart-watchlist)
   * [news()](#chart-news)
+  * [widgetbar()](#chart-widgetbar)
 * :chart: [Multiple Charts Layout](#chart-multiple-charts-layout)
   * [chart(index)](#chart-chartindex)
   * [activeChart()](#chart-activechart)
@@ -136,7 +143,15 @@ widget.onChartReady(function() {
 1. `shortcut`
 1. `callback`: function(data)
 
-The Library will call the `callback` function every time the shortcut key is pressed.
+The Library will call the `callback` function every time the shortcut is pressed.
+
+The `shortcut` parameter accepts three different types. A number, a string, and an array of number and string.
+
+Use a string seperated by '+' for shortcuts using an alphabet character (A to Z) with optional modifiers (ctrl, shift, alt).
+
+Use a number for shortcuts using non-alphabet character without modifiers. If you don't know the key code you need you can use resources like [keycode.info](https://keycode.info), or [MDN](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/keyCode) to check.
+
+Use an array of literal key codes and modifier strings for shortcuts using non-alphabet characters with optional modifier strings.
 
 Example:
 
@@ -144,12 +159,22 @@ Example:
 widget.onShortcut("alt+s", function() {
   widget.chart().executeActionById("symbolSearch");
 });
+
+// F1
+widget.onShortcut(112, function() {
+  widget.chart().executeActionById("symbolSearch");
+});
+
+// ctrl+shift+\
+widget.onShortcut(['ctrl', 'shift', 220], function() {
+  widget.chart().executeActionById("symbolSearch");
+});
 ```
 
 ### subscribe(event, callback)
 
 1. `event`: can be
-
+<!-- markdownlint-disable MD033 -->
 | Event name | Library Version | Description |
 |------------|-----------------|-------------|
 | `toggle_sidebar` | | Drawing toolbar is shown/hidden |
@@ -176,9 +201,9 @@ widget.onShortcut("alt+s", function() {
 | `onPlusClick` | | User clicked the "plus" button on the price scale. The callback function will receive an object containing coordinates, `price` and `symbol` |
 | `onTimescaleMarkClick` | | User clicked a [timescale mark](Marks#marks-on-the-timescale). Mark ID will be passed as an argument |
 | `onSelectedLineToolChanged` | | Selected line tool is changed |
-| `study_event` | 1.15 | An event related to the study. The callback function receives two arguments: a study ID and an event type (currently possible values for this argument are `remove` and at version 16 - `price_scale_changed`) |
+| `study_event` | 1.15 | An event related to the study. The callback function receives two arguments: a study ID and an event type - possible values for this argument are `remove`, `price_scale_changed` (since v16), `paste_study` (since v23) |
 | `series_event` | 16 | An event related to the series. The callback function receives an argument - an event type (currently the only possible value for this argument is `price_scale_changed`) |
-| `drawing_event` | 1.15 | Drawing was hidden, shown, moved, removed, or clicked. The callback function will receive two arguments: a drawing ID and an event type. Possible values of the event type argument are `hide`, `show`, `move`, `remove`, `click` |
+| `drawing_event` | 1.15 | Drawing was hidden, shown, moved, removed, clicked, or created. The callback function will receive two arguments: a drawing ID and an event type. Possible values of the event type argument are `hide`, `show`, `move`, `remove`, `click`, `create`, `properties_changed`, `points_changed`. <ul><li>Note that the `properties_changed` event can be emitted before `create` event, and that the event isn't debounced (for example dragging a slider for a property will result in this event firing for each movement on the slider), you may want to debounce this within your code.</li><li>The `move` event is emitted when a drawing is moved as a whole, whilst the `points_changed` event is emitted when a single point of the drawing is moved. `points_changed` will always fire when `move` fires but not vice-versa.</li></ul> |
 | `study_properties_changed` | 1.14 | Study properties are changed. Entity ID will be passed as an argument |
 | `series_properties_changed` | 1.15 | Main series properties are changed. |
 | `panes_height_changed` | 1.15 | Panes' size is changed. |
@@ -186,7 +211,7 @@ widget.onShortcut("alt+s", function() {
 | :chart: `layout_about_to_be_changed` | | Amount or placement of the charts is about to be changed |
 | :chart: `layout_changed` | | Amount or placement of the charts is changed |
 | :chart: `activeChartChanged` | | Active chart is changed |
-
+<!-- markdownlint-enable MD033 -->
 1. `callback`: function(arguments)
 
 The library will call the `callback` function when a GUI `event` has happened.
@@ -224,7 +249,7 @@ Removes the chart widget from the web page.
 
 Calling this method closes all context menus, pop-ups or dialogs.
 
-### selectLineTool(drawingId)
+### selectLineTool(drawingId, options)
 
 1. `drawingId`: may be one of the [identifiers](Shapes-and-Overrides) or
     1. `cursor`
@@ -234,6 +259,7 @@ Calling this method closes all context menus, pop-ups or dialogs.
     1. `measure`
     1. `zoom`
     1. `brush`
+1. `options`: optional object. In case when `drawingId` is `icon` this object has one field `icon`. Check out [Shapes and Overrides](Shapes-and-Overrides) for more information about supported `icon` values.
 
 Selects a drawing or a cursor. It's the same as a single click on a drawing button.
 
@@ -281,6 +307,12 @@ Available modes:
 * `0` - weak magnet mode
 * `1` - strong magnet mode
 
+### supportedChartTypes()
+
+This method returns a readonly [WatchedValue](WatchedValue) object that can be used to read/watch the current supported [chart types](Chart-Methods#setcharttypetype) by an active chart.
+
+The chart type is returned as a number. You can see which number corresponds to which chart type in the [Overrides](Overrides) documentation for `mainSeriesProperties.style`.
+
 ### startFullscreen()
 
 This method enters full-screen mode.
@@ -288,6 +320,46 @@ This method enters full-screen mode.
 ### exitFullscreen()
 
 This method exits full-screen mode.
+
+# navigationButtonsVisibility
+
+This method returns a [WatchedValue](WatchedValue) object that can be used to read/set/watch the visibility type of the navigation buttons.
+
+Valid values are:
+
+* `'alwaysOn'`
+* `'visibleOnMouseOver'`
+* `'alwaysOff'`
+
+# paneButtonsVisibility
+
+This method returns a [WatchedValue](WatchedValue) object that can be used to read/set/watch the visibility type of the pane buttons.
+
+Valid values are:
+
+* `'alwaysOn'`
+* `'visibleOnMouseOver'`
+* `'alwaysOff'`
+
+# dateFormat
+
+This method returns a [WatchedValue](WatchedValue) object that can be used to read/set/watch the date format.
+
+Valid values are:
+
+* `'dd MMM \'yy'`
+* `'MMM dd, yyyy'`
+* `'MMM dd'`
+* `'yyyy-MM-dd'`
+* `'yy-MM-dd'`
+* `'yy/MM/dd'`
+* `'yyyy/MM/dd'`
+* `'dd-MM-yyyy'`
+* `'dd-MM-yy'`
+* `'dd/MM/yy'`
+* `'dd/MM/yyyy'`
+* `'MM/dd/yy'`
+* `'MM/dd/yyyy'`
 
 ## Saving/Loading Charts
 
@@ -350,7 +422,7 @@ Removes the chart from the server.
 1. `callback`: function(unixtime, price).
     This callback function is expected to return a value (see below).
 
-The Charting Library will call the callback function every time  user opens a context menu on the chart.
+The Charting Library will call the callback function every time user opens a context menu on the chart.
 The arguments that are passed to the callback function contain unix time and price of the clicked point on the chart.
 
 You have to return an array of objects that have the following format to add or remove items from the context menu.
@@ -370,6 +442,8 @@ You have to return an array of objects that have the following format to add or 
 Use the minus sign to add a separator. Example: `{ text: "-", position: "top" }`.
 
 Use the minus sign in front of the item text to remove an existing item from the menu.
+
+Also see [`context_menu`](Widget-Constructor#context_menu) constructor parameter.
 
 Example:
 
@@ -398,7 +472,11 @@ widget.onChartReady(function() {
 ### createButton(options)
 
 1. `options`: object `{ align: "left" }`
-    * `align`: `right` | `left`. default: `left`
+    * `align`: `right` | `left`. Default: `left`
+    * `useTradingViewStyle`: `boolean`. Default: `false`. If true then a button with the built-in styles will be created in the header instead of a placeholder HTMLElement.
+    * `text`: `string`. Only used if `useTradingViewStyle` is `true`. The text shown on the button.
+    * `title`: optional `string`. Only used if `useTradingViewStyle` is `true`. The text shown on hovering the button.
+    * `onClick`: optional `() => void`. Only used if `useTradingViewStyle` is `true`. A function called when the button is clicked.
 
 Creates a new DOM element in the top toolbar of the chart and returns [HTMLElement](https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement) for this button.
 You can use it to add custom controls right on the chart.
@@ -414,6 +492,82 @@ widget.headerReady().then(function() {
     button.addEventListener('click', function() { alert("My custom button pressed!"); });
     button.textContent = 'My custom button caption';
 });
+```
+
+### createDropdown(options)
+
+1. `options`: object that is mandatory
+
+`options` consists of:
+
+* `title` as a string. Title of the dropdown to be displayed in the header
+* `tooltip` optional string. Tooltip only for the dropdown button in the header
+* `icon` optional svg as a string. Icon to be displayed on the left hand side of the dropdown
+* `items` array of items to be inserted within the dropdown
+  * `title` string that represents the name of the item
+  * `onSelect` function to be invoked upon selecting the item
+* `align`: `right` | `left`. optional, default: `left`. Where to display the dropdown in the header
+
+Creates a dropdown element to be placed in the header toolbar at the top of the chart. Returns a promise that resolves with an [API object](#Custom-dropdown-API) that can be used to update the dropdown options.
+
+Example:
+
+```javascript
+widget.createDropdown(
+    {
+        title: 'dropdown',
+        tooltip: 'tooltip for this dropdown',
+        items: [
+            {
+                title: 'item#1',
+                onSelect: () => {console.log('1');},
+            },
+            {
+                title: 'item#2',
+                onSelect: () => {widget.setSymbol('IBM', '1D');},
+            },
+            {
+                title: 'item#3',
+                onSelect: () => {
+                    widget.activeChart().createStudy(
+                        'MACD',
+                        false,
+                        false,
+                        {
+                            in_0: 14,
+                            in_1: 30,
+                            in_3: 'close',
+                            in_2: 9
+                        }
+                    );
+                },
+            }
+        ],
+        icon: `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28"><g fill="none" stroke="currentColor"><circle cx="10" cy="10" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path stroke-linecap="square" d="M17.5 7.5l-7 13"/></g></svg>`,
+    }
+).then(myDropdownApi => {
+    // Use myDropdownApi if you need to update the dropdown:
+    // myDropdownApi.applyOptions({
+    //     title: 'a new title!'
+    // });
+
+    // Or remove the dropdown:
+    // myDropdownApi.remove();
+});
+```
+
+#### Custom dropdown API
+
+The object returned from `createDropdown` implements the following methods:
+
+* `applyOptions(options)` Apply new options to the custom dropdown. The `options` parameter is an object with properties that are a subset of the options object passed to `createDropdown`.
+* `remove()` Remove the custom dropdown.
+
+**Note: the alignment (`align`) of a dropdown cannot be changed with `applyOptions`. If you need to change the alignment of a dropdown you can remove and recreate:**
+
+```javascript
+myCustomDropdownApi.remove();
+widget.createDropdown(optionsWithDifferentAlignment);
 ```
 
 ## Dialogs
@@ -465,6 +619,10 @@ Returns an array of supported resolutions. This was introduced in version 1.7.
 
 Returns an array of IDs of all studies. They can be used to create a study.
 
+### getStudyInputs(studyName)
+
+Returns all inputs information for a provided study.
+
 ### undoRedoState()
 
 Returns an object with the state of the Undo/Redo stack. The object has the following keys:
@@ -495,6 +653,14 @@ console.log(widget.getTheme());
     * `disableUndo` - boolean flag that shows the undo action availability.
 
 This method changes the chart theme without reloading the chart.
+It returns a Promise that resolves once the theme has been applied.
+You can apply other style modifications after the promise is fulfilled.
+
+```js
+widget.changeTheme('Dark').then(() => {
+    widget.chart().applyOverrides({ 'paneProperties.backgroundGradientStartColor': 'red' });
+});
+```
 
 You can also use the [theme](Widget-Constructor#theme) in the Widget Constructor to create the chart with a custom theme.
 
@@ -523,6 +689,12 @@ This method applies "overrides" to the properties without reloading the chart.
 
 This method applies "overrides" to the styles or inputs of the indicators without reloading the chart.
 
+### setDebugMode(enabled)
+
+Enable or disable debug mode.
+
+1. `enabled` is a boolean flag. `true` to enable debug mode, `false` to disable.
+
 ## :chart: Trading Terminal only
 
 The following methods are available in [Trading Terminal](Trading-Terminal) only.
@@ -531,7 +703,7 @@ The following methods are available in [Trading Terminal](Trading-Terminal) only
 
 *Starting from version 1.9.*
 
-Returns an object to manage the watchlist. The object has the following methods:
+Returns a promise that resolves with an object to manage the watchlist. The object has the following methods:
 
 1. `defaultList()` - allows you to get a default list of symbols.
 
@@ -587,6 +759,30 @@ const widget = new TradingView.widget(/* options */);
 widget.onChartReady(() => {
     widget.news().then(newsApi => {
         // newsApi is ready to use.
+    });
+});
+```
+
+### :chart: widgetbar()
+
+*Starting from version 22.*
+
+Returns a Promise that resolves with an object used to control the widgetbar. The object has the following methods:
+
+1. `showPage(pageName: PageName): void` - show the page in the widgetbar.
+2. `hidePage(pageName: PageName): void` - hide the currently visible page.
+3. `isPageVisible(pageName: PageName): boolean` - check if a page is visible.
+4. `openOrderPanel(): void` - open the order panel widget.
+5. `closeOrderPanel(): void` - close the order panel widget.
+
+The pageName parameter can be one of `'watchlist_details_news'`, `'data_window'`, or `'object_tree'`.
+
+```js
+const widget = new TradingView.widget(/* options */);
+
+widget.onChartReady(() => {
+    widget.widgetbar().then(widgetbarApi => {
+       widgetbarApi.isPageVisible('data_window');
     });
 });
 ```
